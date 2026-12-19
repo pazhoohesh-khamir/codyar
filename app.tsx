@@ -1,6 +1,9 @@
 import React, { useState as S, useEffect as E, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  FolderOpen,
+  Download,
+  ExternalLink,
   Compass,
   Mic,
   BookOpen,
@@ -17,6 +20,7 @@ import {
   CheckCircle,
   Trash2,
 } from "lucide-react";
+import fest from "./fest8.json";
 import tracks from "./tracks.json";
 import bank from "./bank.json";
 import "./style.css";
@@ -281,10 +285,35 @@ function Voice({ q }: { q: any }) {
     </div>
   );
 }
+const festHome = "https://pazhoohesh-khamir.github.io/FEST8/";
+function PackageLinks({ index }: { index: number }) {
+  const item = fest[index];
+  return (
+    <div className="row hide">
+      <a
+        className="getzip"
+        href={"data:application/zip;base64," + item.zip}
+        download={item.name}
+      >
+        <Download />
+        دریافت بسته {names[index]}
+      </a>
+      <a
+        className="festlink"
+        href={festHome + "downloads/" + item.name}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        آخرین نسخه از FEST8 <ExternalLink />
+      </a>
+    </div>
+  );
+}
 function App() {
   const [d, D] = S<any>(read),
     [page, P] = S("home"),
-    [i, I] = S(1),
+    [i, I] = S<number>(d.lastTrack ?? 1),
+    [picked, Pick] = S(d.lastTrack !== undefined),
     [step, A] = S(0),
     [mode, M] = S(1),
     [tag, T] = S(""),
@@ -306,6 +335,8 @@ function App() {
     },
     choose = (j: number) => {
       I(j);
+      Pick(true);
+      put({ lastTrack: j });
       T("");
       L("");
       Q("");
@@ -471,6 +502,7 @@ function App() {
   const nav = [
     ["home", "خانه", House],
     ["path", "مسیر من", Compass],
+    ["fest", "مستندات", FolderOpen],
     ["setup", "دفاع من", Mic],
     ["guide", "راهنما", BookOpen],
     ["stats", "کارنامه", ChartColumn],
@@ -526,26 +558,49 @@ function App() {
                   <br />
                   تا <em>دفاع علمی</em>
                 </h1>
-                <p>مسیرت را پیدا کن و برای پرسش‌های داور آماده شو.</p>
+                <p>
+                  گرایشت را انتخاب کن، مستنداتت را آماده کن و برای دفاع تمرین
+                  کن.
+                </p>
               </div>
             </div>
-            <div className="grid">
-              {[Compass, Mic].map((Icon, j) => (
-                <article key={j} className={"feature f" + j}>
+            <div className="grid features">
+              {(
+                [
+                  [
+                    Compass,
+                    "مسیر من",
+                    "با ۷ چالش کوتاه، گرایش‌های مناسب خودت را بشناس.",
+                    "شروع گرایش‌یابی",
+                    "path",
+                  ],
+                  [
+                    FolderOpen,
+                    "مستندات من",
+                    "بسته خام FEST8 را بگیر و پیش از ارسال، فایل‌های پروژه‌ات را بررسی کن.",
+                    "انتخاب بسته",
+                    "fest",
+                  ],
+                  [
+                    Mic,
+                    "دفاع من",
+                    "به پرسش‌های داور پاسخ بده و برای جلسه دفاع آماده شو.",
+                    "شروع تمرین دفاع",
+                    "setup",
+                  ],
+                ] as const
+              ).map(([Icon, title, desc, action, target]) => (
+                <article key={target} className={"feature " + target}>
                   <Icon />
-                  <h2>{j ? "دفاع من" : "مسیر من"}</h2>
-                  <p>
-                    {j
-                      ? "گرایشت را انتخاب کن و در یک جلسه تمرینی به پرسش‌های داوران پاسخ بده."
-                      : "با پاسخ به چند پرسش و حل ۷ چالش کوتاه، گرایش‌های مناسب خودت را بشناس."}
-                  </p>
+                  <h2>{title}</h2>
+                  <p>{desc}</p>
                   <button
                     onClick={() => {
                       A(0);
-                      go(j ? "setup" : "path");
+                      go(target);
                     }}
                   >
-                    {j ? "شروع تمرین دفاع" : "شروع گرایش‌یابی"}
+                    {action}
                     <ArrowLeft />
                   </button>
                 </article>
@@ -559,6 +614,87 @@ function App() {
               </button>
             </article>
           </>
+        )}
+        {page === "fest" && (
+          <article>
+            <div className="row spread">
+              <h2>مستندات من</h2>
+              <a
+                href={festHome}
+                className="festlink"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                ورود به FEST8 <ExternalLink />
+              </a>
+            </div>
+            <label>
+              گرایش مسابقه
+              <select
+                value={picked ? i : ""}
+                onChange={(e) => choose(+e.target.value)}
+              >
+                <option disabled value="">
+                  گرایشت را انتخاب کن
+                </option>
+                {tracks.map((t, j) => (
+                  <option value={j} key={j}>
+                    {t[0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {picked && (
+              <>
+                <PackageLinks index={i} />
+                <small>
+                  بسته همراه کُدیار بدون اینترنت هم قابل دریافت است. برای نسخه
+                  به‌روز به اینترنت نیاز داری.
+                </small>
+              </>
+            )}
+            <section className="hint">
+              <h3>چطور مستنداتم را بررسی کنم؟</h3>
+              <ol>
+                <li>بسته گرایشت را دانلود کن و از حالت فشرده خارج کن.</li>
+                <li>فایل‌هایت را در بخش‌های مربوط در «پوشه اثر» قرار بده.</li>
+                <li>
+                  فایل «بررسی مستندات پروژه.html» را باز کن و طبق راهنما پوشه
+                  اثر را انتخاب کن.
+                </li>
+              </ol>
+            </section>
+            {picked && (
+              <>
+                <details key={i}>
+                  <summary>داخل بسته {names[i]} چه پوشه‌هایی هست؟</summary>
+                  <ul>
+                    {fest[i].folders.map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                </details>
+                <p>
+                  برای اطمینان از الزامات نهایی، شیوه‌نامه گرایشت را هم بخوان.
+                </p>
+                <div className="row">
+                  <button onClick={() => go("guide")} className="soft">
+                    <BookOpen />
+                    نقشه راه و شیوه‌نامه
+                  </button>
+                  <button
+                    onClick={() => {
+                      M(1);
+                      go("setup");
+                    }}
+                  >
+                    تمرین دفاع
+                    <Mic />
+                  </button>
+                </div>
+              </>
+            )}
+          </article>
         )}
         {page === "path" && (
           <article>
@@ -758,6 +894,20 @@ function App() {
                 هفته {F(j + 1)} — {w}
               </label>
             ))}
+            <section className="hint hide">
+              <b>مستندات من • FEST8</b>
+              <PackageLinks index={i} />
+              <button
+                className="soft"
+                onClick={() => {
+                  choose(i);
+                  go("fest");
+                }}
+              >
+                راهنمای بررسی مستندات
+                <ArrowLeft />
+              </button>
+            </section>
             <h3>شیوه‌نامه • پیوست {F(i + 1)}</h3>
             <p>
               شرایط اختصاصی، مستندات و نمون‌برگ داوری به ترتیب صفحات فایل پیوست
